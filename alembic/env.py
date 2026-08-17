@@ -21,7 +21,7 @@ if config.config_file_name is not None:
 # target_metadata = mymodel.Base.metadata
 import sys, os
 sys.path.append(os.getcwd())  # so `from models import Base` works
-from models import Base
+from app.models import Base
 target_metadata = Base.metadata
 
 from dotenv import load_dotenv
