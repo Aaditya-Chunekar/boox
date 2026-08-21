@@ -2,6 +2,7 @@ from fastapi import FastAPI, Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy import or_
 
 from .database import get_db
 from .models import User
@@ -55,3 +56,36 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
 @app.get("/me")
 def read_current_user(current_user: User = Depends(get_current_user)):
     return {"id": str(current_user.id), "email": current_user.email, "username": current_user.username}
+
+from .ingest import search_open_library, ingest_book
+from .schemas import BookOut
+from .models import Book, BookAuthor, Author
+
+@app.get("/api/books/search", response_model=list[BookOut])
+def search_books(q: str, db: Session = Depends(get_db)):
+    local_matches = db.query(Book).filter(Book.title.ilike(f"%{q}%")).limit(10).all()
+
+    if len(local_matches) < 5:
+        docs = search_open_library(q, limit=10)
+        for doc in docs:
+            ingest_book(db, doc)
+        local_matches = db.query(Book).filter(Book.title.ilike(f"%{q}%")).limit(10).all()
+
+    results = []
+    for book in local_matches:
+        authors = (
+            db.query(Author.name)
+            .join(BookAuthor, BookAuthor.author_id == Author.id)
+            .filter(BookAuthor.book_id == book.id)
+            .all()
+        )
+        results.append(BookOut(
+            id=str(book.id),
+            slug=book.slug,
+            title=book.title,
+            description=book.description,
+            cover_url=book.cover_url,
+            first_publish_year=book.first_publish_year,
+            authors=[a[0] for a in authors],
+        ))
+    return results
