@@ -1,4 +1,4 @@
-Plan (12 weeks, MVP-first)
+# Plan (12 weeks, MVP-first)
 
 Phase 1: Core Letterboxd-for-books (Wk 1–5)
 
@@ -19,3 +19,7 @@ Phase 2: Recommendation engine (Wk 6–12) — this is the actual differentiator
 - Wk12: Cold-start handling (new user onboarding quiz: rate 10-15 books) + evaluation (precision@k on held-out ratings) + ship.
 
 Pushback: "Spot on" recommendations from day one is unrealistic — CF needs density of ratings you won't have until you have users, and content-based alone plateaus at "similar genre," not "similar taste." Your onboarding quiz (Wk12) should probably move earlier, maybe Wk6, since it's your only lever against cold-start and you'll want to be collecting that signal as soon as users exist, not bolted on at the end.
+---
+# Notes
+
+Note on ilike: works fine now, but doesn't scale well past a few thousand rows — real full-text search (tsvector/pg_trgm, as planned) is a later optimization once you have real data volume. Don't do it now, premature.
